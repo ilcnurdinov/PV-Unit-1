@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: tb-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: thingsboard
+      POSTGRES_USER: thingsboard
+      POSTGRES_PASSWORD: thingsboard_pass
+    volumes:
+      - tb-postgres-data:/var/lib/postgresql/data
+    networks:
+      - tb-net
+
+  thingsboard:
+    image: thingsboard/tb-postgres:latest
+    container_name: tb-core
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - "8080:9090"   
+      - "1883:1883"   
+      - "5683-5688:5683-5688/udp"  
+    environment:
+      DATABASE_TS_TYPE: sql
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/thingsboard
+      SPRING_DATASOURCE_USERNAME: thingsboard
+      SPRING_DATASOURCE_PASSWORD: thingsboard_pass
+      TB_QUEUE_TYPE: in-memory
+    volumes:
+      - tb-data:/data
+      - tb-logs:/var/log/thingsboard
+    networks:
+      - tb-net
+
+volumes:
+  tb-postgres-data:
+  tb-data:
+  tb-logs:
+
+networks:
+  tb-net:
+    driver: bridge
